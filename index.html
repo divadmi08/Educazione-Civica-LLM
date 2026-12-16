@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decidi tu – IA ed etica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f5f1; --paper:#fffefb; --ink:#141414; --ink2:#3a3a3a; --mute:#8a877f;
+    --line:#e3e0d8; --acc:#0b7bb0; --acc-soft:#e6f2f8;
+    --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+    --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --ease:cubic-bezier(.2,.7,.1,1);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-font-smoothing:antialiased}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;min-height:100vh;display:flex;flex-direction:column}
+  ::selection{background:var(--acc);color:#fff}
+
+  /* barra in alto */
+  .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:28px;padding:18px clamp(20px,5vw,56px);background:rgba(246,245,241,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-size:1.45rem;letter-spacing:-.01em;white-space:nowrap}
+  .brand i{color:var(--acc)}
+  .steps{flex:1;display:flex;gap:6px;max-width:420px;margin-left:auto}
+  .steps span{flex:1;height:3px;border-radius:3px;background:var(--line);overflow:hidden;position:relative}
+  .steps span::after{content:"";position:absolute;inset:0;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease)}
+  .steps span.on::after{transform:scaleX(1)}
+  .count{font-size:.8rem;font-variant-numeric:tabular-nums;color:var(--mute);min-width:44px;text-align:right}
+
+  main{flex:1;width:100%;max-width:920px;margin:0 auto;padding:clamp(40px,8vh,96px) clamp(20px,5vw,56px) 64px}
+
+  /* tipografia */
+  .kicker{font-size:.74rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:12px}
+  .kicker::before{content:"";width:28px;height:1px;background:currentColor}
+  .kicker b{color:var(--acc);font-weight:600}
+  .display{font-family:var(--serif);font-weight:400;font-size:clamp(3.4rem,10vw,7.5rem);line-height:.92;letter-spacing:-.025em;margin:.25em 0 .3em}
+  .display em{color:var(--acc)}
+  .title{font-family:var(--serif);font-weight:400;font-size:clamp(2.4rem,6vw,4.2rem);line-height:1;letter-spacing:-.02em;margin:.35em 0 .45em}
+  .lead{font-size:clamp(1.05rem,2vw,1.22rem);color:var(--ink2);max-width:62ch;margin:0}
+  .small{font-size:.88rem;color:var(--mute)}
+
+  /* animazioni d'ingresso */
+  .in>*{opacity:0;transform:translateY(14px);animation:rise .8s var(--ease) forwards}
+  .in>*:nth-child(2){animation-delay:.07s}.in>*:nth-child(3){animation-delay:.14s}
+  .in>*:nth-child(4){animation-delay:.21s}.in>*:nth-child(5){animation-delay:.28s}
+  .in>*:nth-child(6){animation-delay:.35s}.in>*:nth-child(n+7){animation-delay:.42s}
+  @keyframes rise{to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.in>*,.reveal>*{animation:none!important;opacity:1!important;transform:none!important}}
+
+  /* pulsanti */
+  .btn{font:inherit;font-size:.95rem;font-weight:500;cursor:pointer;border:0;border-radius:999px;padding:15px 26px;background:var(--ink);color:#fff;display:inline-flex;align-items:center;gap:12px;transition:transform .25s var(--ease),background .25s}
+  .btn:hover{background:#000;transform:translateY(-1px)}
+  .btn .arr{transition:transform .25s var(--ease)}
+  .btn:hover .arr{transform:translateX(4px)}
+  .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+  .btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+  :focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+  .key{font-size:.72rem;color:var(--mute);margin-left:14px}
+  .key kbd{font-family:var(--sans);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--paper)}
+
+  /* slider fiducia */
+  .gauge{margin:44px 0 40px;padding:28px 30px 24px;background:var(--paper);border:1px solid var(--line);border-radius:20px;max-width:560px}
+  .gauge-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+  .gauge label{font-weight:500}
+  .num{font-family:var(--serif);font-size:3.4rem;line-height:1;font-variant-numeric:tabular-nums;color:var(--acc)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:18px 0 6px;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(var(--ink),var(--ink)) 0/var(--p,50%) 100% no-repeat,var(--line)}
+  input[type=range]::-moz-range-track{height:2px;background:var(--line)}
+  input[type=range]::-moz-range-progress{height:2px;background:var(--ink)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--paper);border:2px solid var(--ink);margin-top:-10px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--paper);border:2px solid var(--ink)}
+  .ends{display:flex;justify-content:space-between;font-size:.78rem;color:var(--mute)}
+
+  /* intro: indice dei casi */
+  .index{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:56px 0 0}
+  .index div{background:var(--bg);padding:16px 18px}
+  .index small{display:block;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+  .index span{font-family:var(--serif);font-size:1.25rem;line-height:1.2}
+
+  /* scelte */
+  .choices{list-style:none;padding:0;margin:44px 0 0;border-top:1px solid var(--line)}
+  .choice{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:56px 1fr 28px;align-items:center;gap:8px;padding:22px 4px;border-bottom:1px solid var(--line);transition:background .25s,padding .3s var(--ease),opacity .3s}
+  .choice .l{font-family:var(--serif);font-size:1.9rem;color:var(--mute);transition:color .25s}
+  .choice .t{font-size:1.06rem;color:var(--ink2)}
+  .choice .a{opacity:0;transform:translateX(-6px);transition:.3s var(--ease);color:var(--acc)}
+  .choice:hover:not([disabled]),.choice:focus-visible{padding-left:14px;background:var(--paper)}
+  .choice:hover:not([disabled]) .l,.choice:focus-visible .l{color:var(--acc)}
+  .choice:hover:not([disabled]) .a{opacity:1;transform:none}
+  .choice[disabled]{cursor:default;opacity:.35}
+  .choice.picked{opacity:1;background:var(--paper);padding-left:14px}
+  .choice.picked .l{color:var(--acc)}
+  .choice.picked .t{color:var(--ink)}
+  .choice.picked .a{opacity:1;transform:none}
+
+  /* esito */
+  .reveal{margin-top:48px;scroll-margin-top:96px}
+  .reveal>*{opacity:0;transform:translateY(14px);animation:rise .8s var(--ease) forwards}
+  .reveal>*:nth-child(2){animation-delay:.12s}.reveal>*:nth-child(3){animation-delay:.24s}.reveal>*:nth-child(4){animation-delay:.36s}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px 26px}
+  .panel h3{margin:0 0 10px;font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+  .panel.real{background:var(--acc-soft);border-color:#cfe5f0}
+  .panel.real h3{color:var(--acc)}
+  .panel p{margin:0;color:var(--ink2);font-size:.98rem}
+  .quote{margin:44px 0 40px;padding:0 0 0 28px;border-left:2px solid var(--acc)}
+  .quote small{font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+  .quote p{font-family:var(--serif);font-style:italic;font-size:clamp(1.7rem,3.6vw,2.5rem);line-height:1.15;letter-spacing:-.01em;margin:.25em 0 0;color:var(--ink)}
+
+  /* risultato */
+  .spectrum{margin:48px 0 8px}
+  .track{position:relative;height:2px;background:var(--line);margin:28px 0 14px}
+  .track .fill{position:absolute;inset:0;background:linear-gradient(90deg,#c9c4b8,var(--acc));opacity:.9}
+  .dot{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--paper);border:2px solid var(--ink);left:0;transition:left 1.4s var(--ease) .3s}
+  .dot.acc{background:var(--acc);border-color:var(--acc)}
+  .dot b{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:var(--ink)}
+  .labels{display:flex;justify-content:space-between;font-family:var(--serif);font-size:1.2rem}
+  .labels span.me{color:var(--acc)}
+  .section{margin-top:72px}
+  .section>h2{font-family:var(--serif);font-weight:400;font-size:clamp(1.9rem,4vw,2.6rem);letter-spacing:-.015em;margin:.3em 0 .6em;line-height:1.05}
+  .recap{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+  .recap li{display:grid;grid-template-columns:44px 170px 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);align-items:baseline}
+  .recap .n{font-size:.78rem;color:var(--mute);font-variant-numeric:tabular-nums}
+  .recap .c{font-family:var(--serif);font-size:1.2rem;line-height:1.2}
+  .recap .s{color:var(--ink2);font-size:.95rem}
+  .recap .s b{color:var(--acc);font-weight:600;margin-right:6px}
+  .qs{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:20px;counter-reset:q}
+  .qs li{counter-increment:q;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px 26px;font-size:1.05rem}
+  .qs li::before{content:"0" counter(q);display:block;font-family:var(--serif);font-size:2rem;color:var(--acc);line-height:1;margin-bottom:12px}
+  .closing{margin-top:72px;padding:clamp(32px,6vw,56px);background:var(--ink);color:#f1efe9;border-radius:24px}
+  .closing .kicker{color:#9a968c}
+  .closing p{font-family:var(--serif);font-size:clamp(1.6rem,3.4vw,2.3rem);line-height:1.2;letter-spacing:-.01em;margin:.5em 0 0}
+  .closing p em{color:#7cc8ea}
+  details{margin-top:56px;border-top:1px solid var(--line);padding-top:20px}
+  summary{cursor:pointer;font-size:.8rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+  details ul{padding-left:1.1em;color:var(--ink2);font-size:.9rem}
+  details li{margin:.4em 0}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:40px;align-items:center}
+
+  footer{border-top:1px solid var(--line);padding:22px clamp(20px,5vw,56px);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:.8rem;color:var(--mute)}
+
+  @media (max-width:680px){
+    body{font-size:16px}
+    .top{gap:16px}
+    .brand small{display:none}
+    .cols,.qs{grid-template-columns:1fr}
+    .index{grid-template-columns:1fr 1fr}
+    .recap li{grid-template-columns:32px 1fr}
+    .recap .s{grid-column:2}
+    .choice{grid-template-columns:40px 1fr 20px;padding:18px 2px}
+    .key{display:none}
+  }
+
+  /* ---------- motion ---------- */
+  body.locked{overflow:hidden}
+  .w{display:inline-block;opacity:0;transform:translateY(.45em);filter:blur(8px)}
+  .i-text .w,#wl .w,.i-title.show .w,.quote .w,.vis .w{animation:wIn .9s var(--ease) forwards}
+  .i-text.out .w{animation:wOut .45s ease forwards!important}
+  @keyframes wIn{to{opacity:1;transform:none;filter:none}}
+  @keyframes wOut{from{opacity:1;transform:none;filter:none}to{opacity:0;transform:translateY(-.4em);filter:blur(6px)}}
+
+  #intro{position:fixed;inset:0;z-index:60;display:grid;place-items:center;color:#f1efe9;overflow:hidden}
+  #ibg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#1b2530 0%,#0e0f11 70%)}
+  #fx{position:absolute;inset:0;width:100%;height:100%}
+  #intro>.i-text,#intro>.i-title{grid-area:1/1;position:relative}
+  .i-text{font-family:var(--serif);font-size:clamp(2rem,5.6vw,4.4rem);line-height:1.06;letter-spacing:-.015em;text-align:center;max-width:15ch;padding:0 20px}
+  .i-text em,.i-title em{color:#7cc8ea}
+  .i-text.big{font-size:clamp(3rem,10vw,8rem);max-width:none}
+  .i-text.low{align-self:end;margin-bottom:12vh;font-size:clamp(1.5rem,3.4vw,2.6rem)}
+  .i-title{margin:0;width:max-content;text-align:left;will-change:transform}
+  .i-title.land em{color:var(--acc);transition:color 1.1s}
+  #skip{position:absolute;right:clamp(16px,4vw,40px);bottom:clamp(16px,4vh,36px);font:inherit;font-size:.8rem;letter-spacing:.06em;color:#bdb9af;background:transparent;border:1px solid #3a3d42;border-radius:999px;padding:9px 16px;cursor:pointer;transition:color .2s,border-color .2s}
+  #skip:hover{color:#fff;border-color:#8a877f}
+  #skip kbd{font-family:var(--sans);font-size:.7rem;border:1px solid #3a3d42;border-radius:4px;padding:0 5px;margin-left:6px}
+  .landing .in>*{animation-play-state:paused}
+  .landing .display{visibility:hidden}
+
+  #wipe{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden}
+  #wipe>div{position:absolute;inset:-2px 0;transform:translateY(100%);will-change:transform}
+  #wipe .wa{background:var(--acc)}
+  #wipe .wb{background:var(--ink);color:#f1efe9;display:grid;place-items:center;text-align:center;padding:24px}
+  #flash{position:absolute;left:50%;top:50%;width:70vmin;height:70vmin;margin:-35vmin 0 0 -35vmin;border-radius:50%;background:radial-gradient(circle,rgba(190,230,248,.9) 0%,rgba(124,200,234,.25) 35%,transparent 70%);opacity:0;pointer-events:none}
+  .credits{position:absolute;top:clamp(16px,4vh,32px);left:clamp(16px,4vw,40px);right:clamp(16px,4vw,40px);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8d8a82;opacity:0;transition:opacity 1.4s ease .4s}
+  #ibar{position:absolute;left:clamp(16px,4vw,40px);bottom:clamp(30px,5vh,48px);width:120px;height:1px;background:#33363b}
+  #ibar i{display:block;height:100%;background:#7cc8ea;transform:scaleX(0);transform-origin:left}
+  #intro.go .credits{opacity:1}
+  #intro.leaving .credits,#intro.leaving #ibar{opacity:0;transition:opacity .6s ease}
+  .choices li{opacity:0;transform:translateY(16px);animation:rise .8s var(--ease) forwards}
+  .choice{position:relative;isolation:isolate}
+  .choice::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--acc-soft);transform:scaleX(0);transform-origin:left;transition:transform .7s var(--ease)}
+  .choice.picked::before{transform:scaleX(1)}
+  .choice.picked{background:transparent}
+  .btn{transition:transform .45s cubic-bezier(.2,.8,.2,1),background .25s}
+  .hero{position:relative}
+  .hero>*{position:relative;z-index:1}
+  .hero>canvas{position:absolute;z-index:0;right:-10%;top:-130px;width:min(520px,72vw);height:500px;pointer-events:none}
+  .hero .lead{max-width:44ch}
+  body{overflow-x:clip}
+  #d1 b{bottom:auto;top:24px;color:var(--mute)}
+  .credits-end{margin-top:40px;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+  @media (max-width:680px){.hero>canvas{opacity:.45;right:-25%;top:-40px}.credits span:first-child{display:none}}
+  .wk{font-size:.74rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#9a968c;opacity:0;animation:rise .7s var(--ease) .5s forwards}
+  .wt{font-family:var(--serif);font-size:clamp(2.6rem,7vw,5.6rem);line-height:1;letter-spacing:-.02em;margin-top:18px}
+  .wt em{color:#7cc8ea}
+  .letters{display:flex;gap:14px;justify-content:center;margin-top:24px}
+  .letters span{font-family:var(--serif);font-size:clamp(2.4rem,6vw,4.4rem);width:1.3em;height:1.3em;display:grid;place-items:center;border:1px solid #3a3d42;border-radius:50%;color:#7cc8ea;opacity:0;transform:scale(.6);animation:pop .6s var(--ease) forwards}
+  @keyframes pop{to{opacity:1;transform:none}}
+
+  .chars span{display:inline-block;opacity:0;transform:translateY(.5em) rotate(6deg);animation:rise .9s var(--ease) forwards}
+  .in>.sr{animation:none;opacity:0;transform:translateY(30px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
+  .in>.sr.vis{opacity:1;transform:none}
+  .recap li,.qs li{opacity:0;transform:translateY(14px)}
+  .vis .recap li,.vis .qs li{animation:rise .8s var(--ease) forwards}
+  .closing{position:relative;overflow:hidden}
+  .closing>*{position:relative}
+  .closing>canvas{position:absolute;inset:0;width:100%;height:100%}
+  .outro{text-align:center;margin-top:96px}
+  .outro p{font-family:var(--serif);font-size:clamp(2.6rem,7vw,5.2rem);line-height:1;letter-spacing:-.02em;margin:0 0 36px}
+  .outro p em{color:var(--acc)}
+  @media (max-width:680px){.letters{gap:8px}}
+  @media (prefers-reduced-motion:reduce){.w,.chars span,.recap li,.qs li,.in>.sr{opacity:1!important;transform:none!important;filter:none!important;animation:none!important}}
+</style>
+</head>
+<body class="locked">
+<div id="intro" role="presentation">
+  <div id="ibg"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="flash" aria-hidden="true"></div>
+  <div class="credits"><span>Educazione civica · IA ed etica</span><span>Gruppo 8 — Samuele Bresciani, David Mistri</span></div>
+  <div id="ibar" aria-hidden="true"><i></i></div>
+  <div class="i-text" id="itext" aria-live="polite"></div>
+  <h1 class="display i-title" id="ititle" aria-hidden="true"><span class="w" style="animation-delay:0ms">Decidi</span> <span class="w" style="animation-delay:120ms"><em>tu</em>.</span></h1>
+  <button id="skip">Salta intro <kbd>Esc</kbd></button>
+</div>
+<div id="wipe" aria-hidden="true"><div class="wa"></div><div class="wb"><div id="wl"></div></div></div>
+<header class="top">
+  <div class="brand">Decidi <i>tu</i></div>
+  <div class="steps" id="steps" aria-hidden="true"></div>
+  <div class="count" id="count"></div>
+</header>
+<main id="app" class="landing" aria-live="polite"></main>
+<footer>
+  <span>Progetto di Educazione Civica · Intelligenza artificiale ed etica</span>
+  <span>Gruppo 8 · Samuele Bresciani, David Mistri</span>
+</footer>
+<noscript>Per usare il progetto serve JavaScript attivo.</noscript>
+
+<script>
+// Ogni scelta vale: 0 = prudente, 1 = equilibrio, 2 = innovatore
+const SCENES = [
+  {tema:"Medicina", titolo:"Il secondo paio d'occhi",
+   testo:"L'ospedale della tua città può usare un'IA che legge le mammografie e segnala possibili tumori. Ci sono pochi radiologi e le liste d'attesa sono lunghe. Il direttore chiede a te di decidere.",
+   scelte:[
+     ["L'IA sostituisce uno dei due radiologi che leggono ogni esame: più esami, meno attese.",2,"Le attese crollano. Ma quando l'IA sbaglia, chi ne risponde? Il medico che non ha guardato, l'ospedale o l'azienda che l'ha creata?"],
+     ["L'IA segnala, ma la diagnosi la firma sempre un medico.",1,"È il modello che molti esperti consigliano: l'IA aiuta, l'umano decide. Il rischio? Che il medico, stanco, finisca per fidarsi troppo della macchina."],
+     ["Niente IA: la salute è una cosa troppo seria.",0,"Nessun errore della macchina. Ma alcuni tumori che l'IA avrebbe visto potrebbero sfuggire, e le attese restano lunghe. Anche non usare una tecnologia è una scelta con delle conseguenze."]],
+   fatto:"In Svezia lo studio MASAI (Lancet Oncology, 2023) su circa 80.000 donne: con l'IA come aiuto i medici hanno trovato il 20% di tumori in più, con il 44% di lavoro di lettura in meno.",
+   domanda:"Se una macchina sbaglia meno di un medico, è giusto continuare a preferire il medico?"},
+
+  {tema:"Ricerca scientifica", titolo:"La chiave delle proteine",
+   testo:"Il tuo laboratorio ha creato un'IA che prevede la forma delle proteine: un lavoro che prima richiedeva anni. Può accelerare farmaci e vaccini. Cosa fai con i risultati?",
+   scelte:[
+     ["Li pubblico gratis per tutti i ricercatori del mondo.",2,"La scienza corre più veloce, anche nei Paesi poveri. Però chiunque può usarli, anche chi vuole progettare sostanze pericolose."],
+     ["Li pubblico, ma la parte più potente la do solo a laboratori verificati.",1,"Un compromesso: molti benefici, qualche controllo. Ma chi decide chi è “affidabile”? E con quali regole?"],
+     ["Li tengo segreti e li vendo alle aziende farmaceutiche.",0,"Guadagni e controllo totale. Ma la conoscenza resta a chi può pagare, e le cure potrebbero arrivare più tardi a chi ne ha bisogno."]],
+   fatto:"È successo davvero: AlphaFold di Google DeepMind ha previsto la struttura di circa 200 milioni di proteine, messe a disposizione gratis. Nel 2024 i suoi creatori hanno vinto il Premio Nobel per la Chimica.",
+   domanda:"La conoscenza prodotta da un'IA deve essere di tutti o di chi l'ha pagata?"},
+
+  {tema:"Privacy e dati", titolo:"L'appello automatico",
+   testo:"La tua scuola vuole installare telecamere con riconoscimento facciale: niente più appello, si sa subito chi è entrato e chi no. Gli studenti devono votare.",
+   scelte:[
+     ["Sì: si risparmia tempo e si sa sempre chi c'è.",2,"Comodo. Ma ora il tuo volto è un dato biometrico salvato in un archivio: chi lo vede? Per quanto tempo? E se venisse rubato?"],
+     ["Sì, ma solo per chi è d'accordo; gli altri fanno l'appello normale.",1,"Sembra giusto. Però chi dice di no viene notato: il consenso è davvero libero se tutti guardano?"],
+     ["No: il volto non si scambia per qualche minuto di appello.",0,"La privacy è salva. Qualche minuto perso a lezione, ogni giorno."]],
+   fatto:"Nel 2019 in Svezia una scuola ha provato proprio questo: il Garante della privacy svedese l'ha multata (200.000 corone) perché il metodo era sproporzionato. In Italia, nel 2022, il Garante ha multato di 20 milioni di euro Clearview AI, che raccoglieva foto di volti dal web.",
+   domanda:"Quanta privacy sei disposto a cedere in cambio di comodità?"},
+
+  {tema:"Lavoro", titolo:"Il selezionatore instancabile",
+   testo:"Un'azienda riceve 10.000 curriculum per 20 posti. Un'IA li può leggere tutti in un minuto e scegliere i migliori, imparando da chi è stato assunto negli anni passati.",
+   scelte:[
+     ["La uso: decide lei, è oggettiva.",2,"Attenzione: se in passato l'azienda assumeva quasi solo uomini, l'IA impara che “uomo” = “buon candidato”. Una macchina non è neutrale: copia i dati da cui impara."],
+     ["La uso per una prima scrematura, poi colloqui con persone vere.",1,"Va meglio, ma chi viene scartato all'inizio non arriva mai a parlare con un umano. Bisogna controllare chi esclude e perché."],
+     ["No, leggiamo tutto a mano, anche se ci vuole un mese.",0,"Più lento, e anche le persone hanno pregiudizi. Ma almeno chi decide può spiegare la sua scelta."]],
+   fatto:"Amazon ha abbandonato un suo sistema per selezionare i curriculum dopo aver scoperto che penalizzava le candidate donne (Reuters, 2018). Il GDPR (art. 22) dà diritto a non subire decisioni importanti prese solo da una macchina.",
+   domanda:"Un algoritmo può essere razzista o sessista anche se nessuno lo ha programmato così?"},
+
+  {tema:"Medicina", titolo:"Chi viene curato per primo?",
+   testo:"Un sistema sanitario usa un algoritmo per decidere quali pazienti seguire con più attenzione. Funziona veloce, ma un medico nota che alcuni gruppi di persone vengono segnalati molto meno di altri.",
+   scelte:[
+     ["Lo teniamo: i numeri sono numeri.",2,"Ma i numeri da cosa vengono? Se l'algoritmo misura “quanto un paziente è costato in passato”, chi aveva meno soldi per curarsi sembra meno malato di quanto sia."],
+     ["Lo correggiamo e lo facciamo controllare ogni anno da esperti esterni.",1,"È ciò che chiedono le nuove leggi: controlli, trasparenza, possibilità di correggere. Costa tempo e soldi, ma rende il sistema più giusto."],
+     ["Lo spegniamo e torniamo alle decisioni dei medici.",0,"Si elimina quell'errore, ma si perdono i vantaggi e si torna ai pregiudizi umani, che esistono anche loro."]],
+   fatto:"Uno studio su Science (Obermeyer e altri, 2019) ha scoperto che un algoritmo usato negli USA su milioni di pazienti sottovalutava i bisogni dei pazienti neri, perché usava la spesa sanitaria come misura della malattia. Corretto, il numero di pazienti neri segnalati per cure extra è più che raddoppiato.",
+   domanda:"Di chi è la colpa quando un algoritmo discrimina: di chi lo programma, di chi lo usa o dei dati?"},
+
+  {tema:"Informazione", titolo:"Il video che non è mai esistito",
+   testo:"Mancano due giorni alle elezioni. Gira un video in cui un candidato dice cose terribili. È un deepfake creato con l'IA, ma sembra vero e ha già un milione di visualizzazioni. Lavori per il social network.",
+   scelte:[
+     ["Lo lascio: decidono gli utenti cosa è vero.",2,"La libertà è salva, ma la verità no: molti voteranno convinti di aver visto una cosa reale. E la smentita non va mai virale come il falso."],
+     ["Lo lascio, ma con un'etichetta grande: “Contenuto generato con IA”.",1,"Chi lo guarda sa che è falso. Ma chi l'ha già condiviso? E chi decide quali video etichettare?"],
+     ["Lo cancello subito.",0,"Il danno si ferma. Ma una piattaforma privata ha appena deciso cosa possono vedere gli elettori: chi controlla chi controlla?"]],
+   fatto:"L'AI Act europeo (in vigore dal 2024) obbliga a dichiarare quando un'immagine, un audio o un video è un deepfake creato con l'IA, e vieta del tutto alcuni usi, come il “punteggio sociale” dei cittadini.",
+   domanda:"Se non possiamo più fidarci di ciò che vediamo, come facciamo a sapere cosa è vero?"}
+];
+
+const PROFILI = [
+  {nome:"Il Guardiano", testo:"Metti al primo posto i diritti e la sicurezza delle persone. Ottimo istinto: molti rischi dell'IA sono reali. Ma attento: dire sempre di no può far perdere cure, scoperte e opportunità."},
+  {nome:"L'Equilibrista", testo:"Cerchi l'IA che aiuta senza togliere la decisione all'essere umano. È la strada scelta anche dall'Unione Europea con l'AI Act. La parte difficile? Le regole vanno scritte, controllate e rispettate davvero."},
+  {nome:"L'Esploratore", testo:"Credi nella forza dell'IA per migliorare il mondo, e in medicina e ricerca hai molte ragioni. Ma chi corre troppo rischia di non vedere chi resta indietro: dati, pregiudizi e responsabilità non si sistemano da soli."}
+];
+
+const $ = s => document.querySelector(s);
+const app = $("#app"), N = SCENES.length;
+const pad = n => String(n).padStart(2,"0");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const RIDOTTO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PICCOLO = innerWidth < 700;
+const EASE = "cubic-bezier(.76,0,.24,1)";
+let i = 0, scelte = [], fiduciaPrima = 50, fase = "intro", busy = false;
+
+// parole che entrano una alla volta; *parola* = colore d'accento
+function words(t, base = 0, step = 70){
+  return t.split(" ").map((w,k)=>{
+    const em = w.startsWith("*"); w = w.replace(/\*/g,"");
+    return `<span class="w" style="animation-delay:${base + k*step}ms">${em ? `<em>${w}</em>` : w}</span>`;
+  }).join(" ");
+}
+
+/* ---------- particelle 3D: prospettiva vera, tempo reale (fluido a 60 e 120 Hz) ---------- */
+class Field{
+  constructor(cv, o){
+    Object.assign(this, {cv, ctx: cv.getContext("2d"), ink: o.ink, acc: o.acc, link: o.link || 95, lineA: o.lineA || .34,
+      alpha: 0, ta: 0, fs: 2, rotY: 0, rotX: o.rotX || 0, spin: 0, spinT: 0, lock: false,
+      tiltX: 0, tiltY: 0, mx: 0, my: 0, wob: 0, wobT: 0, D: 700, last: performance.now()});
+    this.resize();
+    this.p = Array.from({length: o.n}, () => ({x:0,y:0,z:0,tx:0,ty:0,tz:0,vx:0,vy:0,vz:0,
+      s: .03 + Math.random()*.045, a: Math.random() < .14, seed: Math.random()*1000}));
+    this.cloud(true);
+    this.onR = () => this.resize(); addEventListener("resize", this.onR);
+    if (o.mouse){
+      this.onM = e => { this.my = (e.clientX/innerWidth - .5)*.5; this.mx = (e.clientY/innerHeight - .5)*-.3; };
+      addEventListener("pointermove", this.onM);
+    }
+    requestAnimationFrame(t => this.tick(t));
+  }
+  resize(){
+    const r = this.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.75);
+    this.w = r.width; this.h = r.height;
+    this.cv.width = r.width*d; this.cv.height = r.height*d;
+    this.ctx.setTransform(d,0,0,d,0,0);
+  }
+  fade(a, s = 2){ this.ta = a; this.fs = s; }
+  goto(pts, jump){
+    this.p.forEach((q,k) => { const t = pts[k % pts.length]; q.tx = t[0]; q.ty = t[1]; q.tz = t[2] || 0; if (jump){ q.x = q.tx; q.y = q.ty; q.z = q.tz; } });
+  }
+  cloud(jump){
+    const W = this.w*.55, H = this.h*.55;
+    this.goto(this.p.map(() => [(Math.random()-.5)*2*W, (Math.random()-.5)*2*H, (Math.random()-.5)*500]), jump);
+    Object.assign(this, {wobT: 18, spinT: .05, lock: false});
+  }
+  sphere(R, spin = .5){
+    this.goto(sfera(this.p.length, R));
+    Object.assign(this, {wobT: 2, spinT: spin, lock: false});
+  }
+  text(str){
+    const {w, h} = this, c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d"), fs = Math.min(w*.5, h*.62);
+    x.font = `700 ${fs}px Inter, system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(str, w/2, h/2);
+    const d = x.getImageData(0,0,w,h).data, pts = [], st = Math.max(3, Math.round(fs/70));
+    for (let y = 0; y < h; y += st) for (let X = 0; X < w; X += st) if (d[(y*w+X)*4+3] > 128) pts.push([X - w/2, y - h/2 - h*.04, (Math.random()-.5)*24]);
+    for (let k = pts.length-1; k > 0; k--){ const j = Math.random()*(k+1)|0; [pts[k],pts[j]] = [pts[j],pts[k]]; }
+    if (pts.length) this.goto(pts);
+    Object.assign(this, {wobT: 1.5, spinT: 0, lock: true});
+  }
+  center(){ this.goto(this.p.map(() => [(Math.random()-.5)*6, (Math.random()-.5)*6, (Math.random()-.5)*6])); this.wobT = 0; this.spinT = 1.4; }
+  kick(f){
+    this.p.forEach(q => { const [x,y,z] = dir(), m = f*(.4 + Math.random()*.6); q.vx += x*m; q.vy += y*m; q.vz += z*m; });
+  }
+  explode(){
+    const R = Math.max(this.w, this.h);
+    this.goto(this.p.map(() => { const [x,y,z] = dir(), r = R*(.6 + Math.random()*.7); return [x*r, y*r, z*r*.5]; }));
+    this.p.forEach(q => q.s *= .45); this.kick(9);
+  }
+  stop(){ this.dead = true; removeEventListener("resize", this.onR); if (this.onM) removeEventListener("pointermove", this.onM); }
+  tick(t){
+    if (this.dead || !this.cv.isConnected) return this.stop();
+    const dt = Math.min(50, t - this.last), f = dt/16.667, e = r => 1 - Math.exp(-r*dt/1000);
+    this.last = t;
+    this.alpha += (this.ta - this.alpha)*e(this.fs);
+    this.spin += (this.spinT - this.spin)*e(2);
+    this.rotY += this.spin*dt/1000;
+    if (this.lock) this.rotY += (Math.round(this.rotY/6.283)*6.283 - this.rotY)*e(3);
+    this.wob += (this.wobT - this.wob)*e(2);
+    this.tiltX += (this.mx - this.tiltX)*e(2.5); this.tiltY += (this.my - this.tiltY)*e(2.5);
+    const {ctx, p, w, h, D} = this, cx = w/2, cy = h/2, T = t*.001,
+      ry = this.rotY + this.tiltY, rx = this.rotX + this.tiltX,
+      cY = Math.cos(ry), sY = Math.sin(ry), cX = Math.cos(rx), sX = Math.sin(rx), damp = Math.pow(.93, f);
+    for (const q of p){
+      const k = 1 - Math.pow(1 - q.s, f);
+      q.x += (q.tx - q.x)*k + q.vx*f; q.y += (q.ty - q.y)*k + q.vy*f; q.z += (q.tz - q.z)*k + q.vz*f;
+      q.vx *= damp; q.vy *= damp; q.vz *= damp;
+      const wx = q.x + Math.sin(T*.7 + q.seed)*this.wob, wy = q.y + Math.cos(T*.6 + q.seed*1.3)*this.wob, wz = q.z + Math.sin(T*.5 + q.seed*.7)*this.wob;
+      const x1 = wx*cY + wz*sY, z1 = -wx*sY + wz*cY, y1 = wy*cX - z1*sX, z2 = wy*sX + z1*cX;
+      const s = D/(D + z2);
+      q.sc = s > 0 && s < 4 ? s : 0; q.sx = cx + x1*s; q.sy = cy + y1*s;
+    }
+    ctx.clearRect(0,0,w,h);
+    if (this.alpha > .01){
+      // linee: griglia spaziale (niente confronto tutti con tutti) + 4 livelli di trasparenza = 4 tratti per fotogramma
+      const L = this.link, L2 = L*L, grid = new Map(), B = [[],[],[],[]], key = (a,b) => a*8192 + b;
+      p.forEach((q,a) => { if (!q.sc) return; const kk = key(Math.floor(q.sx/L), Math.floor(q.sy/L)); (grid.get(kk) || grid.set(kk, []).get(kk)).push(a); });
+      p.forEach((q,a) => {
+        if (!q.sc) return;
+        const gx = Math.floor(q.sx/L), gy = Math.floor(q.sy/L);
+        for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++){
+          const cell = grid.get(key(gx+u, gy+v)); if (!cell) continue;
+          for (const b of cell){
+            if (b <= a) continue;
+            const r = p[b], dx = q.sx - r.sx, dy = q.sy - r.sy, d2 = dx*dx + dy*dy;
+            if (d2 < L2) B[Math.min(3, (1 - Math.sqrt(d2)/L)*4 | 0)].push(q.sx, q.sy, r.sx, r.sy);
+          }
+        }
+      });
+      ctx.lineWidth = .7;
+      B.forEach((arr, bi) => {
+        if (!arr.length) return;
+        ctx.strokeStyle = `rgba(${this.ink},${(bi + .5)/4*this.lineA*this.alpha})`;
+        ctx.beginPath();
+        for (let k = 0; k < arr.length; k += 4){ ctx.moveTo(arr[k], arr[k+1]); ctx.lineTo(arr[k+2], arr[k+3]); }
+        ctx.stroke();
+      });
+      for (const isA of [false, true]){
+        ctx.fillStyle = `rgba(${isA ? this.acc : this.ink},${this.alpha})`;
+        ctx.beginPath();
+        for (const q of p){ if (q.a !== isA || !q.sc) continue; const r = (isA ? 2.3 : 1.5)*q.sc; ctx.moveTo(q.sx + r, q.sy); ctx.arc(q.sx, q.sy, r, 0, 6.283); }
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(t => this.tick(t));
+  }
+}
+function dir(){ const a = Math.random()*6.283, z = 2*Math.random() - 1, r = Math.sqrt(1 - z*z); return [r*Math.cos(a), r*Math.sin(a), z]; }
+function sfera(n, R){
+  const g = Math.PI*(3 - Math.sqrt(5));
+  return Array.from({length: n}, (_,k) => { const y = 1 - (k + .5)/n*2, r = Math.sqrt(1 - y*y); return [Math.cos(g*k)*r*R, y*R, Math.sin(g*k)*r*R]; });
+}
+// una forma diversa per ogni profilo: sfera chiusa, pianeta con anello, nube che si espande
+function forma(idx, n, R){
+  if (idx === 0) return sfera(n, R*.85);
+  if (idx === 1){
+    const m = Math.round(n*.58);
+    return sfera(m, R*.68).concat(Array.from({length: n - m}, (_,k) => { const a = k/(n - m)*6.283, r = R*1.35 + Math.random()*14; return [Math.cos(a)*r, (Math.random()-.5)*6, Math.sin(a)*r]; }));
+  }
+  const m = Math.round(n*.38);
+  return sfera(m, R*.55).concat(Array.from({length: n - m}, () => { const [x,y,z] = dir(), r = R*(1 + Math.random()*1.3); return [x*r, y*r, z*r]; }));
+}
+
+/* ---------- intro in motion design ---------- */
+const intro = $("#intro"), itext = $("#itext"), ititle = $("#ititle");
+let F, saltato = false, atterrato = false;
+
+async function say(t, cls = "", hold = 1600){
+  if (saltato) return;
+  itext.className = "i-text " + cls; itext.innerHTML = words(t);
+  await sleep(hold); if (saltato) return;
+  itext.classList.add("out"); await sleep(450);
+}
+
+async function playIntro(){
+  if (saltato) return;
+  F = new Field($("#fx"), {n: PICCOLO ? 160 : 300, ink: "241,239,233", acc: "124,200,234", link: PICCOLO ? 80 : 100, mouse: true});
+  F.fade(1, 1.2);
+  intro.classList.add("go");
+  $("#ibar i").animate([{transform: "scaleX(0)"}, {transform: "scaleX(1)"}], {duration: 12600, easing: "linear", fill: "forwards"});
+  await sleep(500);
+  await say("Ogni giorno un algoritmo decide qualcosa *per* *te.*", "", 2500);
+  for (const t of ["Chi viene *curato.*", "Chi viene *assunto.*", "Cosa *vedi.*", "Cosa *credi.*"]){
+    if (saltato) return;
+    F.kick(3.2); await say(t, "big", 640);
+  }
+  if (saltato) return;
+  F.link = PICCOLO ? 18 : 24; F.text("IA");
+  await say("Impara da *noi.*", "low", 2100);
+  if (saltato) return;
+  F.link = PICCOLO ? 70 : 90; F.sphere(Math.min(F.w, F.h)*.3);
+  await say("Ma chi decide *come* *decide?*", "", 2300);
+  atterra();
+}
+
+async function atterra(){
+  if (atterrato) return; atterrato = true;
+  const veloce = saltato;
+  $("#skip").remove(); itext.remove(); intro.classList.add("leaving");
+  if (F){
+    F.center(); await sleep(veloce ? 0 : 850);
+    $("#flash").animate([{opacity: 0, transform: "scale(.4)"}, {opacity: .9, transform: "scale(1)", offset: .25}, {opacity: 0, transform: "scale(1.6)"}], {duration: 1100, easing: "ease-out"});
+    F.explode(); F.fade(0, 1.6);
+  }
+  ititle.classList.add("show");
+  await sleep(veloce ? 350 : 1500);
+  const target = $("#app .display");
+  const a = ititle.getBoundingClientRect(), b = target.getBoundingClientRect();
+  $("#ibg").animate([{opacity: 1}, {opacity: 0}], {duration: 1200, easing: "ease", fill: "forwards"});
+  ititle.classList.add("land");
+  await ititle.animate([{transform: "none", color: "#f1efe9"},
+                        {transform: `translate(${b.left - a.left}px,${b.top - a.top}px)`, color: "#141414"}],
+                       {duration: 1200, easing: "cubic-bezier(.65,0,.15,1)", fill: "forwards"}).finished;
+  Object.assign(target.style, {animation: "none", opacity: 1, transform: "none"});
+  app.classList.remove("landing");
+  document.body.classList.remove("locked");
+  F?.stop(); intro.remove();
+}
+function salta(){ saltato = true; atterra(); }
+$("#skip").onclick = salta;
+
+/* ---------- tendina a due strati (blu, poi nero) con bordo curvo ---------- */
+const WA = $("#wipe .wa"), WB = $("#wipe .wb"), WL = $("#wl");
+const curva = "50% 50% 0 0 / 12vh 12vh 0 0", piatta = "0 0 0 0 / 0 0 0 0";
+const anima = (el, k, o) => el.animate(k, {duration: 800, easing: EASE, fill: "forwards", ...o}).finished;
+async function wipe(label, render, hold = 650){
+  if (busy) return;
+  if (RIDOTTO){ render(); scrollTo(0,0); return; }
+  busy = true; WL.innerHTML = label; $("#wipe").style.pointerEvents = "auto";
+  const su = [{transform: "translateY(100%)", borderRadius: curva}, {transform: "translateY(0)", borderRadius: piatta}];
+  anima(WA, su);
+  await anima(WB, su, {delay: 110});
+  await sleep(hold);
+  render(); scrollTo(0,0);
+  const via = [{transform: "translateY(0)", borderRadius: piatta}, {transform: "translateY(-100%)", borderRadius: "0 0 50% 50% / 0 0 12vh 12vh"}];
+  WL.animate([{transform: "none", opacity: 1}, {transform: "translateY(-12vh)", opacity: 0}], {duration: 700, easing: EASE, fill: "forwards"});
+  anima(WB, via);
+  await anima(WA, via, {delay: 110});
+  [WA, WB, WL].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+  $("#wipe").style.pointerEvents = "none"; busy = false;
+}
+const etichettaCaso = k => `<div class="wk">Caso ${pad(k+1)} / ${pad(N)} · ${SCENES[k].tema}</div><div class="wt">${words(SCENES[k].titolo, 600)}</div>`;
+
+/* ---------- pulsanti magnetici ---------- */
+let mag = null;
+addEventListener("pointermove", e => {
+  const b = e.target.closest?.(".btn");
+  if (mag && mag !== b){ mag.style.transform = ""; mag = null; }
+  if (!b || matchMedia("(hover: none)").matches) return;
+  mag = b; const r = b.getBoundingClientRect();
+  b.style.transform = `translate(${(e.clientX - r.left - r.width/2)*.2}px,${(e.clientY - r.top - r.height/2)*.3}px)`;
+});
+
+/* ---------- pagine ---------- */
+$("#steps").innerHTML = "<span></span>".repeat(N);
+function progresso(done, label){
+  document.querySelectorAll("#steps span").forEach((s,k) => s.classList.toggle("on", k < done));
+  $("#count").textContent = label;
+}
+function show(html){ app.innerHTML = `<div class="in">${html}</div>`; }
+function slider(id, v){
+  return `<div class="gauge">
+    <div class="gauge-top"><label for="${id}">Quanto ti fidi dell'intelligenza artificiale?</label><div class="num" id="${id}v">${v}</div></div>
+    <input id="${id}" type="range" min="0" max="100" value="${v}" style="--p:${v}%"
+      oninput="this.style.setProperty('--p',this.value+'%');${id}v.textContent=this.value">
+    <div class="ends"><span>0 · per niente</span><span>100 · completamente</span></div></div>`;
+}
+const freccia = `<span class="arr" aria-hidden="true">→</span>`;
+
+function inizio(){
+  fase = "intro"; i = 0; scelte = [];
+  progresso(0, "");
+  show(`<div class="kicker">Educazione civica · <b>IA ed etica</b></div>
+    <h1 class="display">Decidi <em>tu</em>.</h1>
+    <p class="lead">L'intelligenza artificiale decide già cose importanti: chi viene curato per primo, chi viene assunto, cosa vediamo sui social. Sei casi ispirati a storie vere. Nessuna risposta giusta: ogni scelta ha un prezzo.</p>
+    ${slider("f", 50)}
+    <div><button class="btn" id="go">Inizia ${freccia}</button><span class="key">oppure <kbd>Invio</kbd></span></div>
+    <div class="index">${SCENES.map((s,k)=>`<div><small>${pad(k+1)} · ${s.tema}</small><span>${s.titolo}</span></div>`).join("")}</div>`);
+  $("#go").onclick = () => { fiduciaPrima = +$("#f").value; wipe(etichettaCaso(0), scena); };
+}
+
+function scena(){
+  fase = "scelta";
+  const s = SCENES[i];
+  progresso(i, `${pad(i+1)} / ${pad(N)}`);
+  show(`<div class="kicker">Caso ${pad(i+1)} — <b>${s.tema}</b></div>
+    <h2 class="title">${s.titolo}</h2>
+    <p class="lead">${s.testo}</p>
+    <ol class="choices">${s.scelte.map((c,k)=>`<li style="animation-delay:${400 + k*90}ms"><button class="choice" data-k="${k}"><span class="l">${"ABC"[k]}</span><span class="t">${c[0]}</span><span class="a" aria-hidden="true">→</span></button></li>`).join("")}</ol>
+    <div class="reveal" id="rv"></div>`);
+  app.querySelectorAll(".choice").forEach(b => b.onclick = () => scegli(+b.dataset.k));
+}
+
+function scegli(k){
+  if (fase !== "scelta" || busy) return;
+  fase = "esito";
+  const s = SCENES[i];
+  scelte.push(k);
+  progresso(i+1, `${pad(i+1)} / ${pad(N)}`);
+  app.querySelectorAll(".choice").forEach((b,j) => { b.disabled = true; if (j === k) b.classList.add("picked"); });
+  const rv = $("#rv");
+  rv.innerHTML = `<div class="cols">
+      <div class="panel"><h3>Cosa succede</h3><p>${s.scelte[k][2]}</p></div>
+      <div class="panel real"><h3>Nella realtà</h3><p>${s.fatto}</p></div></div>
+    <blockquote class="quote"><small>La domanda etica</small><p>${words(s.domanda, 500)}</p></blockquote>
+    <div><button class="btn" id="next">${i+1 < N ? "Caso successivo" : "Vedi il risultato"} ${freccia}</button><span class="key"><kbd>Invio</kbd></span></div>`;
+  $("#next").onclick = avanti;
+  setTimeout(() => rv.scrollIntoView({behavior: "smooth", block: "start"}), 250);
+}
+
+function avanti(){
+  if (busy) return;
+  i++;
+  if (i < N) wipe(etichettaCaso(i), scena);
+  else wipe(`<div class="wk">Fine dei casi</div><div class="wt">${words("Un'ultima *domanda.*", 600)}</div>`, dopo);
+}
+
+function dopo(){
+  fase = "dopo";
+  progresso(N, "Fine");
+  show(`<div class="kicker">Ultima domanda</div>
+    <h2 class="title">E adesso, dopo sei casi?</h2>
+    <p class="lead">All'inizio avevi risposto <b>${fiduciaPrima}</b>. Rispondi di nuovo, senza guardare indietro.</p>
+    ${slider("g", fiduciaPrima)}
+    <div><button class="btn" id="go">Vedi il tuo profilo ${freccia}</button><span class="key"><kbd>Invio</kbd></span></div>`);
+  $("#go").onclick = () => {
+    const v = +$("#g").value;
+    wipe(`<div class="wk">Calcolo del tuo profilo</div>
+      <div class="letters">${scelte.map((k,n) => `<span style="animation-delay:${750 + n*140}ms">${"ABC"[k]}</span>`).join("")}</div>`,
+      () => fine(v), 1500);
+  };
+}
+
+function lettere(nome){
+  let d = 300;
+  const parola = w => [...w].map(c => `<span style="animation-delay:${d += 45}ms">${c}</span>`).join("");
+  const parti = nome.split(" "), ultima = parti.pop();
+  return parti.map(parola).join(" ") + (parti.length ? " " : "") + `<em>${parola(ultima)}</em>`;
+}
+
+function contaFino(el, to, ms = 1400){
+  const t0 = performance.now();
+  const f = t => { const k = Math.min(1, (t - t0)/ms); el.textContent = Math.round(to*(1 - Math.pow(1-k, 3))); if (k < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+
+function fine(fiduciaDopo){
+  fase = "fine";
+  const punti = scelte.map((k,n) => SCENES[n].scelte[k][1]);
+  const media = punti.reduce((a,b) => a+b, 0)/N;          // 0..2
+  const idx = media < 0.75 ? 0 : media <= 1.25 ? 1 : 2;
+  const p = PROFILI[idx];
+  const d = fiduciaDopo - fiduciaPrima;
+  const cambio = d === 0 ? "La tua fiducia non è cambiata. Le tue idee erano già chiare, o i casi ti hanno spinto in due direzioni opposte?"
+    : d > 0 ? `La tua fiducia è salita di ${d} punti. Quale caso ti ha convinto?`
+            : `La tua fiducia è scesa di ${-d} punti. Quale caso ti ha fatto cambiare idea?`;
+  show(`<div class="hero">
+      <canvas id="hfx" aria-hidden="true"></canvas>
+      <div class="kicker">Il tuo profilo</div>
+      <h1 class="display chars">${lettere(p.nome)}</h1>
+      <p class="lead">${p.testo}</p>
+    </div>
+
+    <div class="spectrum">
+      <div class="track"><div class="fill"></div><div class="dot acc" id="dm"><b>Tu</b></div></div>
+      <div class="labels">${PROFILI.map((x,k) => `<span class="${k === idx ? "me" : ""}">${x.nome.replace(/^(Il |L')/, "")}</span>`).join("")}</div>
+    </div>
+
+    <section class="section sr" id="sf">
+      <div class="kicker">Fiducia nell'IA</div>
+      <h2><span id="n1">0</span> → <span id="n2">0</span></h2>
+      <div class="track"><div class="dot" id="d1"><b>Prima</b></div><div class="dot acc" id="d2"><b>Dopo</b></div></div>
+      <div class="ends"><span>0</span><span>100</span></div>
+      <p class="lead" style="margin-top:22px">${cambio}</p>
+    </section>
+
+    <section class="section sr">
+      <div class="kicker">Le tue scelte</div>
+      <h2>Sei casi, sei decisioni.</h2>
+      <ol class="recap">${scelte.map((k,n) => `<li style="animation-delay:${n*90}ms"><span class="n">${pad(n+1)}</span><span class="c">${SCENES[n].titolo}</span><span class="s"><b>${"ABC"[k]}</b>${SCENES[n].scelte[k][0]}</span></li>`).join("")}</ol>
+    </section>
+
+    <section class="section sr">
+      <div class="kicker">Da discutere in classe</div>
+      <h2>Quattro domande senza risposta facile.</h2>
+      <ol class="qs">${["Quando un'IA sbaglia, chi deve pagare?",
+        "Può esistere un'IA neutrale, se impara da dati scritti da persone che non lo sono?",
+        "Ci sono decisioni che una macchina non dovrebbe mai prendere, anche se è più brava di noi?",
+        "Quali dati su di te daresti in cambio di una cura migliore? E di un'app più comoda?"]
+        .map((q,n) => `<li style="animation-delay:${n*110}ms">${q}</li>`).join("")}</ol>
+    </section>
+
+    <div class="closing sr">
+      <canvas id="fx2" aria-hidden="true"></canvas>
+      <div class="kicker">Il punto</div>
+      <p>${words("L'IA non è buona o cattiva: impara da noi. Può trovare un tumore che un medico non vede e copiare i nostri pregiudizi. La domanda giusta non è “IA sì o no?”, ma *chi* *decide,* *con* *quali* *regole,* *e* *chi* *controlla.*", 200, 35)}</p>
+    </div>
+
+    <div class="outro sr">
+      <p>${words("La prossima decisione è *tua.*", 100)}</p>
+      <button class="btn ghost" id="again">↺ Rigioca con altre scelte</button>
+      <div class="credits-end">Gruppo 8 · Samuele Bresciani, David Mistri</div>
+    </div>
+
+    <details><summary>Fonti</summary><ul>
+      <li>Lång K. et al., studio MASAI, <i>The Lancet Oncology</i>, 2023</li>
+      <li>Jumper J. et al., AlphaFold, <i>Nature</i>, 2021; Premio Nobel per la Chimica 2024</li>
+      <li>Garante privacy svedese (IMY), sanzione al comune di Skellefteå, 2019</li>
+      <li>Garante per la protezione dei dati personali, provvedimento su Clearview AI, 2022</li>
+      <li>Reuters, “Amazon scraps secret AI recruiting tool that showed bias against women”, 2018</li>
+      <li>Obermeyer Z. et al., <i>Science</i>, 2019</li>
+      <li>Regolamento (UE) 2016/679 (GDPR), art. 22; Regolamento (UE) 2024/1689 (AI Act)</li>
+    </ul></details>`);
+  $("#again").onclick = () => wipe(`<div class="wk">Da capo</div><div class="wt">${words("Decidi di *nuovo.*", 600)}</div>`, inizio);
+  setTimeout(() => { $("#dm").style.left = media/2*100 + "%"; }, 700);
+
+  // forma 3D del profilo dietro al titolo
+  const H = new Field($("#hfx"), {n: PICCOLO ? 140 : 230, ink: "60,58,52", acc: "11,123,176", link: PICCOLO ? 42 : 52, lineA: .28, rotX: idx === 1 ? .42 : .15, mouse: true});
+  H.fade(.5, 1.2);
+  setTimeout(() => { H.goto(forma(idx, H.p.length, Math.min(H.w, H.h)*.26)); Object.assign(H, {wobT: idx === 2 ? 10 : 2, spinT: .35}); }, 350);
+
+  // le sezioni entrano quando arrivano sullo schermo
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("vis"); io.unobserve(e.target);
+    if (e.target.id === "sf"){
+      contaFino($("#n1"), fiduciaPrima); contaFino($("#n2"), fiduciaDopo);
+      $("#d1").style.left = fiduciaPrima + "%"; $("#d2").style.left = fiduciaDopo + "%";
+    }
+    if (e.target.classList.contains("closing")){
+      const c = new Field($("#fx2"), {n: PICCOLO ? 60 : 100, ink: "241,239,233", acc: "124,200,234", link: 120});
+      c.fade(.6, .8);
+    }
+  }), {threshold: .2});
+  app.querySelectorAll(".sr").forEach(el => io.observe(el));
+}
+
+// tastiera: A/B/C per scegliere, Invio per andare avanti, Esc salta l'intro
+addEventListener("keydown", e => {
+  if (!atterrato){ if (["Enter", "Escape", " "].includes(e.key)){ e.preventDefault(); salta(); } return; }
+  if (busy || (e.target.tagName === "BUTTON" && e.key === "Enter")) return;
+  const k = "abc".indexOf(e.key.toLowerCase());
+  if (fase === "scelta" && k >= 0) scegli(k);
+  else if (e.key === "Enter") ({intro: () => $("#go").click(), esito: avanti, dopo: () => $("#go").click()})[fase]?.();
+});
+
+history.scrollRestoration = "manual"; scrollTo(0,0);   // ricaricando, la pagina non deve saltare sotto il titolo
+inizio();
+if (RIDOTTO) salta(); else document.fonts.ready.then(playIntro);
+</script>
+</body>
+</html>
